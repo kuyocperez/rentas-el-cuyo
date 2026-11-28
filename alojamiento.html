@@ -1,6 +1,15 @@
 <!doctype html>
 <html lang="es">
 <head>
+<script>
+(function () {
+  if (window.location.hostname === 'kuyocperez.github.io' &&
+      window.location.pathname.indexOf('/rentas-el-cuyo') === 0) {
+    var path = window.location.pathname.slice('/rentas-el-cuyo'.length) || '/';
+    window.location.replace('https://www.rentaselcuyo.com.mx' + path + window.location.search + window.location.hash);
+  }
+})();
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#071522">
