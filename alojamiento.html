@@ -13,7 +13,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#071522">
-<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="robots" content="noindex,follow,max-image-preview:large">
+<script>
+(function () {
+  var params = new URLSearchParams(window.location.search);
+  var id = params.get('id');
+  var robots = document.querySelector('meta[name="robots"]');
+  var canonical = document.querySelector('link[rel="canonical"]');
+  if (id && id.trim()) {
+    canonical.href = 'https://www.rentaselcuyo.com.mx/alojamiento.html?id=' + encodeURIComponent(id.trim());
+    robots.content = 'index,follow,max-image-preview:large';
+  }
+})();
+</script>
 <meta name="description" content="Consulta los detalles, fotografías y precios publicados de este alojamiento en El Cuyo, Yucatán. Contacta directamente con el anfitrión.">
 <title>Alojamiento en El Cuyo | Rentas El Cuyo</title>
 <link rel="canonical" href="https://www.rentaselcuyo.com.mx/alojamiento.html">
@@ -66,7 +78,7 @@ async function load(){
  try{
   const {data:row,error}=await db.from('properties').select('*').eq('id',id).eq('is_published',true).maybeSingle();
   if(error)throw error;
-  if(!row){root.innerHTML='<div class="state"><h1>Alojamiento no disponible</h1><p>Esta publicación no existe o ya no está publicada.</p><a href="/">Ver alojamientos disponibles</a></div>';return;}
+  if(!row){document.querySelector('meta[name="robots"]').content='noindex,follow';root.innerHTML='<div class="state"><h1>Alojamiento no disponible</h1><p>Esta publicación no existe o ya no está publicada.</p><a href="/">Ver alojamientos disponibles</a></div>';return;}
   const title=String(local(row.title)||'Alojamiento en El Cuyo');
   const location=String(local(row.location)||'El Cuyo, Yucatán');
   const description=String(local(row.description)||'Consulta directamente con el anfitrión para conocer los detalles de este alojamiento.');
@@ -81,7 +93,7 @@ async function load(){
   const waHref=wa?'https://wa.me/'+wa+'?text='+encodeURIComponent('Hola, me interesa el alojamiento '+title+' que vi en Rentas El Cuyo. ¿Me puedes confirmar precio y disponibilidad?') :'';
   const contact=wa?'<a class="cta" href="'+esc(waHref)+'" target="_blank" rel="noopener">Consultar con el anfitrión por WhatsApp</a>':'<p class="muted">El anfitrión aún no ha agregado un número de WhatsApp de contacto.</p>';
   root.innerHTML=gallery+'<div class="body"><span class="eyebrow">Alojamiento en El Cuyo · Yucatán</span><h1>'+esc(title)+'</h1><p class="location">⌖ '+esc(location)+'</p><div class="facts">'+facts.map(x=>'<span class="chip">'+esc(x)+'</span>').join('')+'</div><h2>Acerca del alojamiento</h2><p class="description">'+esc(description)+'</p>'+priceHtml+contact+'<p class="note">La información y las tarifas son proporcionadas por el anfitrión. Confirma directamente la disponibilidad, el precio final, la dirección exacta, los servicios y las condiciones antes de reservar.</p></div>'+(wa?'<a class="mobile-whatsapp" href="'+esc(waHref)+'" target="_blank" rel="noopener">Consultar por WhatsApp</a>':'');
- }catch(e){console.error(e);root.innerHTML='<div class="state"><h1>No pudimos cargar este alojamiento</h1><p>Intenta nuevamente en unos minutos.</p><a href="/">Volver al catálogo</a></div>';}
+ }catch(e){console.error(e);document.querySelector('meta[name="robots"]').content='noindex,follow';root.innerHTML='<div class="state"><h1>No pudimos cargar este alojamiento</h1><p>Intenta nuevamente en unos minutos.</p><a href="/">Volver al catálogo</a></div>';}
 }
 load();
 })();
