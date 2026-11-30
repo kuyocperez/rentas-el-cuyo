@@ -3,7 +3,6 @@ name: Generate static accommodation pages
 on:
   push:
     branches:
-      - main
       - seo/technical-audit-2026-11
     paths:
       - 'index.html'
@@ -12,9 +11,14 @@ on:
       - 'sitemap.xml'
   schedule:
     - cron: '17 9 * * *'
+  workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: generate-property-pages-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   generate:
