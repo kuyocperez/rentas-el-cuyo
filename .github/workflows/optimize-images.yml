@@ -1,12 +1,15 @@
 name: Optimize website photos
 
 on:
-  push:
-    branches: [main]
+  # Run manually only while all current listing photos are hosted externally.
   workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: site-content-updates-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   optimize:
@@ -19,7 +22,7 @@ jobs:
         with:
           node-version: 20
       - name: Install image processor
-        run: npm install --no-save sharp
+        run: npm install --no-save --package-lock=false sharp
       - name: Create WebP versions and update references
         run: |
           cat > /tmp/optimize-images.cjs <<'EOF'
@@ -74,10 +77,17 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add .
+          git add -A -- '*.html' '*.css' '*.js' '*.webp'
           if git diff --cached --quiet; then
             echo "No image changes to commit."
           else
             git commit -m "Optimize website photos as WebP"
-            git push
+            for attempt in 1 2 3; do
+              git fetch origin main
+              git rebase origin/main
+              if git push; then exit 0; fi
+              echo "Push attempt ${attempt} failed; retrying after fetching main."
+            done
+            echo "Could not push optimized images after 3 attempts."
+            exit 1
           fi
