@@ -41,5 +41,14 @@ jobs:
             echo "No generated-page changes."
           else
             git commit -m "Generate static pages for published accommodations"
-            git push
+            for attempt in 1 2 3; do
+              git fetch origin "${GITHUB_REF_NAME}"
+              git rebase "origin/${GITHUB_REF_NAME}"
+              if git push; then
+                exit 0
+              fi
+              echo "Push attempt ${attempt} failed; retrying after fetching the latest branch."
+            done
+            echo "Could not push generated pages after 3 attempts."
+            exit 1
           fi
