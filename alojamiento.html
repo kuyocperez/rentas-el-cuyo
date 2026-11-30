@@ -18,25 +18,30 @@
 <meta name="description" content="Consulta los detalles, fotografías y precios publicados de este alojamiento en El Cuyo, Yucatán. Contacta directamente con el anfitrión.">
 <title>Alojamiento en El Cuyo | Rentas El Cuyo</title>
 <link rel="canonical" href="https://www.rentaselcuyo.com.mx/alojamiento.html">
-<script>
-(function () {
-  var params = new URLSearchParams(window.location.search);
-  var id = params.get('id');
-  var robots = document.querySelector('meta[name="robots"]');
-  var canonical = document.querySelector('link[rel="canonical"]');
-  if (id && id.trim()) {
-    canonical.href = 'https://www.rentaselcuyo.com.mx/alojamiento.html?id=' + encodeURIComponent(id.trim());
-  } else {
-    robots.content = 'noindex,follow';
-  }
-})();
-</script>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Rentas El Cuyo">
 <meta property="og:title" content="Alojamiento en El Cuyo | Rentas El Cuyo">
 <meta property="og:description" content="Conoce este alojamiento en El Cuyo y consulta directamente con el anfitrión.">
 <meta property="og:url" content="https://www.rentaselcuyo.com.mx/alojamiento.html">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Alojamiento en El Cuyo | Rentas El Cuyo">
+<meta name="twitter:description" content="Conoce este alojamiento en El Cuyo y consulta directamente con el anfitrión.">
+<script>
+(function () {
+  var params = new URLSearchParams(window.location.search);
+  var id = params.get('id');
+  var robots = document.querySelector('meta[name="robots"]');
+  var canonical = document.querySelector('link[rel="canonical"]');
+  var ogUrl = document.querySelector('meta[property="og:url"]');
+  if (id && id.trim()) {
+    var url = 'https://www.rentaselcuyo.com.mx/alojamiento.html?id=' + encodeURIComponent(id.trim());
+    canonical.href = url;
+    ogUrl.content = url;
+  } else {
+    robots.content = 'noindex,follow';
+  }
+})();
+</script>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=4">
 <link rel="manifest" href="/site.webmanifest">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -70,7 +75,17 @@ function metadata(row,title,description,photo){
  document.querySelector('meta[property="og:title"]').content=title+' | Rentas El Cuyo';
  document.querySelector('meta[property="og:description"]').content=description.slice(0,300);
  document.querySelector('meta[property="og:url"]').content=url;
- if(photo){let m=document.querySelector('meta[property="og:image"]');if(!m){m=document.createElement('meta');m.setAttribute('property','og:image');document.head.appendChild(m)}m.content=photo;document.querySelector('meta[name="twitter:card"]').content='summary_large_image';}
+ document.querySelector('meta[name="twitter:title"]').content=title+' | Rentas El Cuyo';
+ document.querySelector('meta[name="twitter:description"]').content=description.slice(0,300);
+ if(photo){
+  let ogImage=document.querySelector('meta[property="og:image"]');
+  if(!ogImage){ogImage=document.createElement('meta');ogImage.setAttribute('property','og:image');document.head.appendChild(ogImage)}
+  ogImage.content=photo;
+  let twitterImage=document.querySelector('meta[name="twitter:image"]');
+  if(!twitterImage){twitterImage=document.createElement('meta');twitterImage.setAttribute('name','twitter:image');document.head.appendChild(twitterImage)}
+  twitterImage.content=photo;
+  document.querySelector('meta[name="twitter:card"]').content='summary_large_image';
+ }
  const schema={'@context':'https://schema.org','@type':'LodgingBusiness','name':title,'description':description,'url':url,'address':{'@type':'PostalAddress','addressLocality':'El Cuyo','addressRegion':'Yucatán','addressCountry':'MX'}};
  if(photo)schema.image=photo;
  const ld=document.createElement('script');ld.type='application/ld+json';ld.textContent=JSON.stringify(schema);document.head.appendChild(ld);
