@@ -13,7 +13,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#071522">
-<meta name="robots" content="noindex,follow,max-image-preview:large">
+<meta name="robots" content="index,follow,max-image-preview:large">
 
 <meta name="description" content="Consulta los detalles, fotografías y precios publicados de este alojamiento en El Cuyo, Yucatán. Contacta directamente con el anfitrión.">
 <title>Alojamiento en El Cuyo | Rentas El Cuyo</title>
@@ -26,7 +26,8 @@
   var canonical = document.querySelector('link[rel="canonical"]');
   if (id && id.trim()) {
     canonical.href = 'https://www.rentaselcuyo.com.mx/alojamiento.html?id=' + encodeURIComponent(id.trim());
-    robots.content = 'index,follow,max-image-preview:large';
+  } else {
+    robots.content = 'noindex,follow';
   }
 })();
 </script>
