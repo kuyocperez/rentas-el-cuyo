@@ -1,0 +1,54 @@
+name: Generate static accommodation pages
+
+on:
+  push:
+    branches:
+      - seo/technical-audit-2026-11
+    paths:
+      - 'index.html'
+      - 'scripts/generate-property-pages.mjs'
+      - '.github/workflows/generate-property-pages.yml'
+      - 'sitemap.xml'
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: generate-property-pages-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out current branch
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Generate pages from published public listings
+        run: node scripts/generate-property-pages.mjs
+      - name: Commit generated pages and sitemap
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A -- 'alojamiento-*.html' property-pages.js sitemap.xml .generated-property-pages.json
+          if git diff --cached --quiet; then
+            echo "No generated-page changes."
+          else
+            git commit -m "Generate static pages for published accommodations"
+            for attempt in 1 2 3; do
+              git fetch origin "${GITHUB_REF_NAME}"
+              git rebase "origin/${GITHUB_REF_NAME}"
+              if git push; then
+                exit 0
+              fi
+              echo "Push attempt ${attempt} failed; retrying after fetching the latest branch."
+            done
+            echo "Could not push generated pages after 3 attempts."
+            exit 1
+          fi

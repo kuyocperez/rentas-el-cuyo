@@ -1,0 +1,1 @@
+window.RENTAS_STATIC_PROPERTY_IDS = ["3"];
