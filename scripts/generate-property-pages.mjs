@@ -189,6 +189,9 @@ async function updateSitemap(generatedFiles, previousFiles) {
 async function main() {
   const previousFiles = await readManifest();
   const rows = await fetchPublished();
+  if (rows.length === 0 && previousFiles.length > 0) {
+    throw new Error('La consulta pública devolvió cero alojamientos; se conserva el último conjunto de páginas para evitar una desindexación accidental.');
+  }
   const generatedFiles = [];
   for (const row of rows) {
     const id = safeId(row.id);
@@ -204,7 +207,6 @@ async function main() {
   generatedFiles.sort();
   await fs.writeFile(path.join(ROOT, MANIFEST), JSON.stringify({
     version: 1,
-    generatedAt: new Date().toISOString(),
     files: generatedFiles
   }, null, 2) + '\n');
   await updateSitemap(generatedFiles, previousFiles);
