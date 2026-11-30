@@ -10,7 +10,7 @@ on:
       - '.github/workflows/generate-property-pages.yml'
       - 'sitemap.xml'
   schedule:
-    - cron: '17 9 * * *'
+    - cron: '17 */6 * * *'
   workflow_dispatch:
 
 permissions:
