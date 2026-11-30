@@ -39,7 +39,7 @@ function photosOf(value) {
   if (!Array.isArray(photos)) return [];
   return photos.filter(function (item) {
     return typeof item === 'string' && /^https:\/\//i.test(item.trim());
-  }).map(function (item) { return item.trim(); }).slice(0, 30);
+  }).map(function (item) { return item.trim(); }).slice(0, 20);
 }
 function numberOrNull(value) {
   if (value === null || value === undefined || value === '') return null;
@@ -95,7 +95,7 @@ function renderPage(row) {
   const facts = [type, guests !== null ? guests + ' huéspedes' : '',
     bedrooms !== null ? bedrooms + ' habitaciones' : '',
     bathrooms !== null ? bathrooms + ' baños' : ''].filter(Boolean);
-  const gallery = photos.length ? '<div class="gallery">' + photos.slice(0, 8).map(function (src, index) {
+  const gallery = photos.length ? '<div class="gallery">' + photos.map(function (src, index) {
     return '<img src="' + escapeHtml(src) + '" alt="' + escapeHtml(title) +
       ' en El Cuyo, fotografía ' + (index + 1) + '" ' +
       (index === 0 ? 'fetchpriority="high"' : 'loading="lazy"') + ' decoding="async">';
