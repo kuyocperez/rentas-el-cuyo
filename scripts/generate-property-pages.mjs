@@ -209,7 +209,7 @@ async function main() {
     return file.replace(/^alojamiento-/, '').replace(/\.html$/, '');
   });
   await fs.writeFile(path.join(ROOT, 'property-pages.js'),
-    'window.RENTAS_STATIC_PROPERTY_IDS = ' + JSON.stringify(staticIds) + ';\\n');
+    'window.RENTAS_STATIC_PROPERTY_IDS = ' + JSON.stringify(staticIds) + ';\n');
   await fs.writeFile(path.join(ROOT, MANIFEST), JSON.stringify({
     version: 1,
     files: generatedFiles
