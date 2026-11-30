@@ -3,6 +3,7 @@ name: Generate static accommodation pages
 on:
   push:
     branches:
+      - main
       - seo/technical-audit-2026-11
     paths:
       - 'index.html'
