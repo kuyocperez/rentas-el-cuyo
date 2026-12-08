@@ -87,7 +87,9 @@ function renderPage(row) {
   ].filter(function (item) { return item.value !== null; });
   const photos = photosOf(row.photos);
   const canonical = SITE + '/alojamiento-' + encodeURIComponent(id) + '.html';
-  const metaDescription = description.slice(0, 300);
+  const metaDescription = (title + " en El Cuyo, Yucatán. " +
+    (guests !== null ? "Capacidad para " + guests + " huéspedes. " : "") +
+    "Consulta fotos, tarifas y disponibilidad.").slice(0, 160);
   const wa = phone(row.whatsapp_phone);
   const waUrl = wa ? 'https://wa.me/' + wa + '?text=' + encodeURIComponent(
     'Hola, me interesa el alojamiento ' + title + ' que vi en Rentas El Cuyo. ¿Me puedes confirmar precio y disponibilidad?'
@@ -95,7 +97,7 @@ function renderPage(row) {
   const facts = [type, guests !== null ? guests + ' huéspedes' : '',
     bedrooms !== null ? bedrooms + ' habitaciones' : '',
     bathrooms !== null ? bathrooms + ' baños' : ''].filter(Boolean);
-  const gallery = photos.length ? '<div class="gallery">' + photos.map(function (src, index) {
+  const gallery = photos.length ? '<div class="gallery">' + photos.slice(0, 4).map(function (src, index) {
     return '<img src="' + escapeHtml(src) + '" alt="' + escapeHtml(title) +
       ' en El Cuyo, fotografía ' + (index + 1) + '" ' +
       (index === 0 ? 'fetchpriority="high"' : 'loading="lazy"') + ' decoding="async">';
@@ -121,7 +123,7 @@ function renderPage(row) {
       addressCountry: 'MX'
     }
   };
-  if (photos.length) schema.image = photos;
+  if (photos.length) schema.image = photos.slice(0, 4);
   if (guests !== null) schema.maximumAttendeeCapacity = guests;
   const schemaText = jsonLd(schema);
 
