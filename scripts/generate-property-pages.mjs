@@ -127,7 +127,9 @@ function renderPage(row) {
   if (guests !== null) schema.maximumAttendeeCapacity = guests;
   const schemaText = jsonLd(schema);
 
-  return '<!doctype html>\n<html lang="es-MX">\n<head>\n' +\n'<script async src="https://www.googletagmanager.com/gtag/js?id=G-LB7GKM4M4E"></script>\\n' +\n'<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag("js",new Date());gtag("config","G-LB7GKM4M4E");</script>\\n' +
+  return '<!doctype html>\n<html lang="es-MX">\n<head>\n' +
+'<script async src="https://www.googletagmanager.com/gtag/js?id=G-LB7GKM4M4E"></script>\n' +
+'<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag("js",new Date());gtag("config","G-LB7GKM4M4E");</script>\n' +
 '<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
 '<meta name="theme-color" content="#071522">\n<meta name="robots" content="index,follow,max-image-preview:large">\n' +
 '<meta name="description" content="' + escapeHtml(metaDescription) + '">\n' +
