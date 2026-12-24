@@ -86,9 +86,9 @@ async function getConfig() {
       throw error;
     })
   ]);
-  const source = html + '\\n' + app;
-  const urlMatch = source.match(/const\\s+SUPABASE_URL\\s*=\\s*['\"]([^'\"]+)['\"]/);
-  const keyMatch = source.match(/const\\s+SUPABASE_PUBLISHABLE_KEY\\s*=\\s*['\"]([^'\"]+)['\"]/);
+  const source = html + '\n' + app;
+  const urlMatch = source.match(/const\s+SUPABASE_URL\s*=\s*['"]([^'"]+)['"]/);
+  const keyMatch = source.match(/const\s+SUPABASE_PUBLISHABLE_KEY\s*=\s*['"]([^'"]+)['"]/);
   if (!urlMatch || !keyMatch) throw new Error('No se encontró la configuración pública de Supabase en index.html ni app.js.');
   return { url: urlMatch[1].replace(/\/+$/, ''), key: keyMatch[1] };
 }
