@@ -130,7 +130,7 @@ jobs:
             git commit -m "Serve Casa Junab and Penthouse photos as optimized WebP"
             for attempt in 1 2 3; do
               git fetch origin main
-              git rebase origin/main
+              git -c rebase.autoStash=true rebase origin/main
               if git push; then exit 0; fi
               echo "Push attempt ${attempt} failed; retrying."
             done
