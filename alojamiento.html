@@ -44,7 +44,7 @@
 </script>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=4">
 <link rel="manifest" href="/site.webmanifest">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
 :root{color-scheme:dark;--bg:#071522;--panel:#0d2638;--ink:#eaf5f7;--muted:#a7bec8;--line:#254253;--aqua:#27d9c5;--gold:#f3bd78}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% 0%,#14607955,transparent 38%),var(--bg);color:var(--ink);font:16px/1.65 system-ui,-apple-system,"Segoe UI",sans-serif}.wrap{width:min(920px,calc(100% - 32px));margin:auto}.top{padding:22px 0;border-bottom:1px solid var(--line)}a{color:inherit}.brand{font-weight:850;text-decoration:none;letter-spacing:-.03em}.back{display:inline-block;margin:22px 0;color:var(--aqua);text-decoration:none}.panel{background:#0d2638dd;border:1px solid var(--line);border-radius:22px;overflow:hidden;margin:0 0 48px}.gallery{display:grid;grid-template-columns:2fr 1fr 1fr;grid-auto-rows:180px;gap:6px;background:#102b3b}.gallery img{width:100%;height:100%;object-fit:cover;display:block}.gallery img:first-child{grid-row:span 2}.body{padding:clamp(20px,5vw,38px)}.eyebrow{color:var(--aqua);font-size:.78rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase}h1{font-size:clamp(2rem,6vw,3.3rem);line-height:1.1;letter-spacing:-.045em;margin:10px 0}.location,.muted{color:var(--muted)}.facts,.prices{display:flex;flex-wrap:wrap;gap:9px;margin:22px 0}.chip,.price{padding:8px 12px;border:1px solid var(--line);border-radius:999px;background:#102f42}.price{border-radius:13px;color:var(--gold)}.price strong{display:block;color:var(--ink);font-size:1.12rem}.description{white-space:pre-line}.cta{display:inline-flex;margin-top:18px;padding:13px 19px;border-radius:999px;background:linear-gradient(110deg,#18b9b1,#27ddc6);color:#05232d;font-weight:850;text-decoration:none}.mobile-whatsapp{display:none}.note{font-size:.86rem;color:var(--muted);margin-top:22px}.state{padding:48px 24px;text-align:center}.state a{color:var(--aqua)}footer{padding:0 0 35px;color:var(--muted);font-size:.85rem}@media(max-width:620px){body{padding-bottom:88px}.gallery{grid-template-columns:1fr 1fr;grid-auto-rows:130px}.gallery img:first-child{grid-column:span 2;grid-row:auto;height:210px}.mobile-whatsapp{display:flex;position:fixed;z-index:30;left:16px;right:16px;bottom:calc(14px + env(safe-area-inset-bottom));justify-content:center;align-items:center;min-height:54px;padding:13px 18px;border-radius:999px;background:linear-gradient(110deg,#18b9b1,#27ddc6);color:#05232d;font-weight:850;text-decoration:none;box-shadow:0 8px 28px #001d1d55}}
@@ -55,12 +55,27 @@
 <main class="wrap"><a class="back" href="/">← Volver a todos los alojamientos</a><article class="panel"><div id="content"><div class="state">Cargando información del alojamiento…</div></div></article></main>
 <footer class="wrap">Rentas El Cuyo · El Cuyo, Yucatán, México. Los precios, disponibilidad y condiciones deben confirmarse directamente con el anfitrión.</footer>
 <script>
-(() => {
+(async () => {
 'use strict';
 const SUPABASE_URL='https://eeagrqnpdinnipetiysz.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_xCCqnS7S0GdmnlYqt0whFQ_Ts-Hu5ZH';
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 const root=document.getElementById('content');
+let supabaseClient;
+try {
+ supabaseClient=await new Promise((resolve,reject)=>{
+  const script=document.createElement('script');
+  script.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+  script.async=true;
+  script.fetchPriority='low';
+  script.onload=()=>window.supabase?resolve(window.supabase):reject(new Error('Supabase no está disponible'));
+  script.onerror=()=>reject(new Error('No se pudo cargar Supabase'));
+  document.head.appendChild(script);
+ });
+} catch(error) {
+ root.innerHTML='<div class="state"><h1>No pudimos conectar con el catálogo</h1><p>Intenta nuevamente en unos minutos.</p><a href="/">Volver al catálogo</a></div>';
+ return;
+}
+const db=supabaseClient.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 const params=new URLSearchParams(location.search);
 const id=params.get('id');
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
