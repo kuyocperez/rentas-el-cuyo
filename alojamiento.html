@@ -70,13 +70,13 @@ const phone=v=>{let n=String(v??'').replace(/\D/g,'');if(n.length===10)n='52'+n;
 function metadata(row,title,description,photo){
  const url=location.origin+location.pathname+'?id='+encodeURIComponent(id);
  document.title=title+' | Rentas El Cuyo';
- document.querySelector('meta[name="description"]').content=description.slice(0,300);
+ document.querySelector('meta[name="description"]').content=description.slice(0,155);
  document.querySelector('link[rel="canonical"]').href=url;
  document.querySelector('meta[property="og:title"]').content=title+' | Rentas El Cuyo';
- document.querySelector('meta[property="og:description"]').content=description.slice(0,300);
+ document.querySelector('meta[property="og:description"]').content=description.slice(0,155);
  document.querySelector('meta[property="og:url"]').content=url;
  document.querySelector('meta[name="twitter:title"]').content=title+' | Rentas El Cuyo';
- document.querySelector('meta[name="twitter:description"]').content=description.slice(0,300);
+ document.querySelector('meta[name="twitter:description"]').content=description.slice(0,155);
  if(photo){
   let ogImage=document.querySelector('meta[property="og:image"]');
   if(!ogImage){ogImage=document.createElement('meta');ogImage.setAttribute('property','og:image');document.head.appendChild(ogImage)}
