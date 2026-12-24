@@ -27,6 +27,31 @@ jobs:
           node-version: 20
       - name: Install image processor
         run: npm install --no-save --package-lock=false sharp
+      - name: Optimize homepage background images
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs/promises');
+          const path = require('node:path');
+          const sharp = require(path.join(process.cwd(), 'node_modules', 'sharp'));
+          (async () => {
+            const targets = [
+              { file: 'ElCuyo_03.webp', width: 1200, quality: 76 },
+              { file: 'Birds-and-Sea-El-Cuyo.webp', width: 1000, quality: 74 }
+            ];
+            for (const target of targets) {
+              const input = await fs.readFile(target.file);
+              const output = await sharp(input).rotate()
+                .resize({ width: target.width, withoutEnlargement: true })
+                .webp({ quality: target.quality, effort: 5 }).toBuffer();
+              if (output.length < input.length) {
+                await fs.writeFile(target.file, output);
+                console.log(target.file + ': ' + input.length + ' -> ' + output.length + ' bytes');
+              } else {
+                console.log(target.file + ': se conserva la versión actual.');
+              }
+            }
+          })().catch(error => { console.error(error); process.exit(1); });
+          NODE
       - name: Download and optimize listing photos
         run: |
           cat > /tmp/optimize-listing-photos.cjs <<'EOF'
@@ -123,7 +148,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- alojamiento-3.html penthouse-casa-laura.html optimized-images/
+          git add -- alojamiento-3.html penthouse-casa-laura.html optimized-images/ ElCuyo_03.webp Birds-and-Sea-El-Cuyo.webp
           if git diff --cached --quiet; then
             echo "No optimized image changes."
           else
