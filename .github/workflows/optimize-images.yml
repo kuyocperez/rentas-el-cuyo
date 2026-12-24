@@ -1,14 +1,18 @@
-name: Optimize website photos
+name: Optimize Casa Junab and Penthouse photos
 
 on:
-  # Run manually only while all current listing photos are hosted externally.
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/optimize-images.yml'
 
 permissions:
   contents: write
 
 concurrency:
-  group: site-content-updates-${{ github.ref }}
+  group: site-content-updates-main
   cancel-in-progress: false
 
 jobs:
@@ -23,71 +27,113 @@ jobs:
           node-version: 20
       - name: Install image processor
         run: npm install --no-save --package-lock=false sharp
-      - name: Create WebP versions and update references
+      - name: Download and optimize listing photos
         run: |
-          cat > /tmp/optimize-images.cjs <<'EOF'
-          const fs = require('fs');
-          const path = require('path');
+          cat > /tmp/optimize-listing-photos.cjs <<'EOF'
+          const fs = require('node:fs/promises');
+          const path = require('node:path');
+          const crypto = require('node:crypto');
           const sharp = require(path.join(process.cwd(), 'node_modules', 'sharp'));
+          const pages = ['alojamiento-3.html', 'penthouse-casa-laura.html'];
+          const outDir = path.join(process.cwd(), 'optimized-images');
           const root = process.cwd();
-          const sourceFiles = [];
-          function walk(dir) {
-            for (const ent of fs.readdirSync(dir, {withFileTypes:true})) {
-              if (ent.name === '.git' || ent.name === 'node_modules') continue;
-              const p = path.join(dir, ent.name);
-              if (ent.isDirectory()) walk(p);
-              else if (/\.(html?|css|js)$/i.test(ent.name)) sourceFiles.push(p);
-            }
-          }
-          walk(root);
-          const textFiles = sourceFiles.map(p => ({p, text:fs.readFileSync(p,'utf8')}));
-          const refs = new Set();
-          for (const {text} of textFiles) {
-            for (const m of text.matchAll(/(?:src|data-src|poster)\s*=\s*["']([^"'?#]+\.(?:jpe?g|png))["']/gi)) refs.add(m[1]);
-            for (const m of text.matchAll(/url\(\s*["']?([^"'()?#]+\.(?:jpe?g|png))["']?\s*\)/gi)) refs.add(m[1]);
-          }
+
           (async () => {
-            let converted = 0, savedBefore = 0, savedAfter = 0;
-            for (const ref of refs) {
-              let decoded;
-              try { decoded = decodeURIComponent(ref); } catch { decoded = ref; }
-              const clean = decoded.replace(/^\.\//,'');
-              const input = path.resolve(root, clean);
-              if (!input.startsWith(root + path.sep) || !fs.existsSync(input)) continue;
-              const output = input.replace(/\.(jpe?g|png)$/i,'.webp');
-              if (fs.existsSync(output)) continue;
-              const before = fs.statSync(input).size;
-              await sharp(input).rotate().resize({width:2000,height:2000,fit:'inside',withoutEnlargement:true}).webp({quality:78,effort:5}).toFile(output);
-              const after = fs.statSync(output).size;
-              savedBefore += before; savedAfter += after; converted++;
-              const rel = path.relative(root,input).split(path.sep).join('/');
-              const webp = rel.replace(/\.(jpe?g|png)$/i,'.webp');
-              for (const f of textFiles) {
-                f.text = f.text.split(rel).join(webp);
-                const encoded = encodeURI(rel).replace(/'/g,'%27');
-                f.text = f.text.split(encoded).join(encodeURI(webp).replace(/'/g,'%27'));
+            await fs.mkdir(outDir, { recursive: true });
+            let totalOriginal = 0;
+            let totalOptimized = 0;
+            let converted = 0;
+            let replaced = 0;
+
+            for (const page of pages) {
+              let html = await fs.readFile(path.join(root, page), 'utf8');
+              const urls = [...new Set(
+                [...html.matchAll(/https:\/\/[^"'\\s)]+/g)]
+                  .map(match => match[0])
+                  .filter(url =>
+                    url.includes('/storage/v1/object/public/property-photos/') &&
+                    /\.(?:jpe?g|png)(?:\?.*)?$/i.test(url)
+                  )
+              )];
+
+              for (const url of urls) {
+                const key = crypto.createHash('sha256').update(url).digest('hex').slice(0, 24);
+                const filename = key + '.webp';
+                const output = path.join(outDir, filename);
+                let originalBytes;
+
+                try {
+                  const response = await fetch(url, { signal: AbortSignal.timeout(30000) });
+                  if (!response.ok) throw new Error('HTTP ' + response.status);
+                  const type = response.headers.get('content-type') || '';
+                  if (!type.startsWith('image/')) throw new Error('Respuesta no es imagen: ' + type);
+                  originalBytes = Buffer.from(await response.arrayBuffer());
+                  if (!originalBytes.length || originalBytes.length > 25 * 1024 * 1024) {
+                    throw new Error('Tamaño de imagen no válido');
+                  }
+
+                  const webp = await sharp(originalBytes)
+                    .rotate()
+                    .resize({ width: 1600, height: 1600, fit: 'inside', withoutEnlargement: true })
+                    .webp({ quality: 78, effort: 5 })
+                    .toBuffer();
+
+                  if (webp.length >= originalBytes.length) {
+                    console.log('Se conserva URL original porque WebP no reduce tamaño: ' + page);
+                    continue;
+                  }
+
+                  const metadata = await sharp(webp).metadata();
+                  if (!metadata.width || !metadata.height || metadata.format !== 'webp') {
+                    throw new Error('La versión WebP no pasó la validación');
+                  }
+
+                  await fs.writeFile(output, webp);
+                  const localUrl = '/optimized-images/' + filename;
+                  html = html.split(url).join(localUrl);
+                  totalOriginal += originalBytes.length;
+                  totalOptimized += webp.length;
+                  converted++;
+                  replaced++;
+                  console.log(page + ': ' + originalBytes.length + ' -> ' + webp.length + ' bytes');
+                } catch (error) {
+                  throw new Error('No se pudo optimizar una fotografía de ' + page + ': ' + error.message);
+                }
               }
+
+              await fs.writeFile(path.join(root, page), html);
             }
-            for (const f of textFiles) fs.writeFileSync(f.p,f.text);
-            console.log(JSON.stringify({referenced:refs.size,converted,originalBytes:savedBefore,webpBytes:savedAfter, originalsPreserved:true},null,2));
-          })().catch(e => { console.error(e); process.exit(1); });
+
+            if (!converted) throw new Error('No se generaron versiones WebP; no se publicarán cambios.');
+            console.log(JSON.stringify({
+              converted,
+              referencesReplaced: replaced,
+              originalBytes: totalOriginal,
+              webpBytes: totalOptimized,
+              estimatedSavingsBytes: totalOriginal - totalOptimized,
+              originalsPreservedInSupabase: true
+            }, null, 2));
+          })().catch(error => {
+            console.error(error);
+            process.exit(1);
+          });
           EOF
-          node /tmp/optimize-images.cjs
-      - name: Commit optimized versions
+          node /tmp/optimize-listing-photos.cjs
+      - name: Commit optimized images and page references
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A -- '*.html' '*.css' '*.js' '*.webp'
+          git add -- alojamiento-3.html penthouse-casa-laura.html optimized-images/
           if git diff --cached --quiet; then
-            echo "No image changes to commit."
+            echo "No optimized image changes."
           else
-            git commit -m "Optimize website photos as WebP"
+            git commit -m "Serve Casa Junab and Penthouse photos as optimized WebP"
             for attempt in 1 2 3; do
               git fetch origin main
               git rebase origin/main
               if git push; then exit 0; fi
-              echo "Push attempt ${attempt} failed; retrying after fetching main."
+              echo "Push attempt ${attempt} failed; retrying."
             done
-            echo "Could not push optimized images after 3 attempts."
+            echo "Could not push optimized photos after 3 attempts."
             exit 1
           fi
