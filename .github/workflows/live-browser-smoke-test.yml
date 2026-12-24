@@ -1,27 +1,46 @@
 name: Live browser smoke test
 
 on:
-  workflow_run:
-    workflows:
-      - pages build and deployment
-    types:
-      - completed
+  push:
     branches:
       - main
+  workflow_dispatch:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   smoke-test:
-    if: ${{ github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
+      - name: Wait for this revision to finish deploying to GitHub Pages
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPOSITORY: ${{ github.repository }}
+          REVISION: ${{ github.sha }}
+        run: |
+          for attempt in $(seq 1 60); do
+            runs=$(curl -fsS -H "Accept: application/vnd.github+json" -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/$REPOSITORY/actions/runs?per_page=100")
+            state=$(printf '%s' "$runs" | jq -r --arg sha "$REVISION" '[.workflow_runs[] | select(.name == "pages build and deployment" and .head_sha == $sha)] | .[0] | if . == null then "missing" else .status + ":" + (.conclusion // "") end')
+            if [ "$state" = "completed:success" ]; then
+              echo "GitHub Pages deployment succeeded for $REVISION."
+              exit 0
+            fi
+            if [ "$state" = "completed:failure" ] || [ "$state" = "completed:cancelled" ]; then
+              echo "GitHub Pages deployment did not succeed: $state"
+              exit 1
+            fi
+            echo "Waiting for Pages deployment ($attempt/60): $state"
+            sleep 10
+          done
+          echo "Timed out waiting for the matching Pages deployment."
+          exit 1
       - name: Check out deployed revision
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.workflow_run.head_sha }}
+          ref: ${{ github.sha }}
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
