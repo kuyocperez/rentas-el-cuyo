@@ -272,6 +272,7 @@ const supabaseClient = await new Promise((resolve, reject) => {
   const script = document.createElement('script');
   script.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
   script.async = true;
+  script.fetchPriority = 'low';
   script.onload = () => window.supabase ? resolve(window.supabase) : reject(new Error('Supabase no está disponible'));
   script.onerror = () => reject(new Error('No se pudo cargar Supabase'));
   document.head.appendChild(script);
