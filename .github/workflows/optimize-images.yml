@@ -129,7 +129,7 @@ jobs:
               await fs.writeFile(path.join(root, page), html);
             }
 
-            if (!converted) throw new Error('No se generaron versiones WebP; no se publicarán cambios.');
+            if (!converted) console.log('No hay nuevas fotos remotas que convertir; se conservan los recursos optimizados existentes.');
             console.log(JSON.stringify({
               converted,
               referencesReplaced: replaced,
