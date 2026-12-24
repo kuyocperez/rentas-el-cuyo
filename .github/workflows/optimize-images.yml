@@ -247,6 +247,7 @@ jobs:
               originalBytes += input.length;
               webpBytes += output.length;
             }
+            html = html.replaceAll('//optimized-images/', '/optimized-images/');
             await fs.writeFile(file, html);
             console.log(JSON.stringify({ referencedImages: targets.length, optimized, skipped, originalBytes, webpBytes, estimatedSavingsBytes: originalBytes - webpBytes }, null, 2));
           })().catch(error => { console.error(error); process.exit(1); });
