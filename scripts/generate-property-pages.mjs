@@ -79,10 +79,17 @@ async function getConfig() {
   const envUrl = process.env.SUPABASE_URL;
   const envKey = process.env.SUPABASE_PUBLISHABLE_KEY;
   if (envUrl && envKey) return { url: envUrl.replace(/\/+$/, ''), key: envKey };
-  const html = await fs.readFile(path.join(ROOT, 'index.html'), 'utf8');
-  const urlMatch = html.match(/const\s+SUPABASE_URL\s*=\s*['"]([^'"]+)['"]/);
-  const keyMatch = html.match(/const\s+SUPABASE_PUBLISHABLE_KEY\s*=\s*['"]([^'"]+)['"]/);
-  if (!urlMatch || !keyMatch) throw new Error('No se encontró la configuración pública de Supabase en index.html.');
+  const [html, app] = await Promise.all([
+    fs.readFile(path.join(ROOT, 'index.html'), 'utf8'),
+    fs.readFile(path.join(ROOT, 'app.js'), 'utf8').catch(function (error) {
+      if (error.code === 'ENOENT') return '';
+      throw error;
+    })
+  ]);
+  const source = html + '\\n' + app;
+  const urlMatch = source.match(/const\\s+SUPABASE_URL\\s*=\\s*['\"]([^'\"]+)['\"]/);
+  const keyMatch = source.match(/const\\s+SUPABASE_PUBLISHABLE_KEY\\s*=\\s*['\"]([^'\"]+)['\"]/);
+  if (!urlMatch || !keyMatch) throw new Error('No se encontró la configuración pública de Supabase en index.html ni app.js.');
   return { url: urlMatch[1].replace(/\/+$/, ''), key: keyMatch[1] };
 }
 function renderPage(row) {
