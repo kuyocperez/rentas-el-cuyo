@@ -207,11 +207,55 @@ jobs:
             console.log(JSON.stringify({ publishedProperties: rows.length, sourcePhotos: urls.size, optimized, reused: preserved, mapped: Object.keys(map).length, originalsPreservedInSupabase: true }, null, 2));
           })().catch(error => { console.error(error); process.exit(1); });
           NODE
+      - name: Optimize local images used by the homepage
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs/promises');
+          const path = require('node:path');
+          const crypto = require('node:crypto');
+          const sharp = require(path.join(process.cwd(), 'node_modules', 'sharp'));
+          const root = process.cwd();
+          (async () => {
+            const file = path.join(root, 'index.html');
+            let html = await fs.readFile(file, 'utf8');
+            const refs = new Set();
+            for (const match of html.matchAll(/(?:src|href)=["']([^"']+)["']/g)) refs.add(match[1]);
+            for (const match of html.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/g)) refs.add(match[1]);
+            const targets = [...refs].filter(ref =>
+              /\.(?:webp|jpe?g|png)(?:[?#].*)?$/i.test(ref) &&
+              !/^(?:https?:|data:|\/|#)/i.test(ref)
+            );
+            let optimized = 0, originalBytes = 0, webpBytes = 0, skipped = 0;
+            for (const ref of targets) {
+              const relative = decodeURIComponent(ref.split(/[?#]/)[0]);
+              const source = path.resolve(root, relative);
+              if (!source.startsWith(root + path.sep)) throw new Error('Ruta de imagen fuera del repositorio.');
+              let input;
+              try { input = await fs.readFile(source); }
+              catch (error) { if (error.code === 'ENOENT') { skipped++; console.log('No existe, se conserva: ' + ref); continue; } throw error; }
+              const output = await sharp(input).rotate()
+                .resize({ width: 1200, height: 1200, fit: 'inside', withoutEnlargement: true })
+                .webp({ quality: 72, effort: 5 }).toBuffer();
+              const metadata = await sharp(output).metadata();
+              if (!metadata.width || !metadata.height || metadata.format !== 'webp') throw new Error('WebP no válido para ' + ref);
+              if (output.length >= input.length) { skipped++; continue; }
+              const hash = crypto.createHash('sha256').update(input).digest('hex').slice(0, 24);
+              const local = '/optimized-images/home-' + hash + '.webp';
+              await fs.writeFile(path.join(root, local.slice(1)), output);
+              html = html.split(ref).join(local);
+              optimized++;
+              originalBytes += input.length;
+              webpBytes += output.length;
+            }
+            await fs.writeFile(file, html);
+            console.log(JSON.stringify({ referencedImages: targets.length, optimized, skipped, originalBytes, webpBytes, estimatedSavingsBytes: originalBytes - webpBytes }, null, 2));
+          })().catch(error => { console.error(error); process.exit(1); });
+          NODE
       - name: Commit optimized images and page references
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- alojamiento-3.html penthouse-casa-laura.html optimized-images/ optimized-image-map.js ElCuyo_03.webp Birds-and-Sea-El-Cuyo.webp
+          git add -- index.html alojamiento-3.html penthouse-casa-laura.html optimized-images/ optimized-image-map.js ElCuyo_03.webp Birds-and-Sea-El-Cuyo.webp
           if git diff --cached --quiet; then
             echo "No optimized image changes."
           else
