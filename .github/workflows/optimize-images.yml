@@ -1,4 +1,4 @@
-name: Optimize Casa Junab and Penthouse photos
+name: Optimize Casa Junab and Penthouse photos (safe commit retry)
 
 on:
   workflow_dispatch:
