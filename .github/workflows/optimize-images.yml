@@ -154,8 +154,8 @@ jobs:
           const root = process.cwd();
           (async () => {
             const html = await fs.readFile(path.join(root, 'index.html'), 'utf8');
-            const urlMatch = html.match(/const\\s+SUPABASE_URL\\s*=\\s*['"]([^'"]+)['"]/);
-            const keyMatch = html.match(/const\\s+SUPABASE_PUBLISHABLE_KEY\\s*=\\s*['"]([^'"]+)['"]/);
+            const urlMatch = html.match(/const\s+SUPABASE_URL\s*=\s*['"]([^'"]+)['"]/);
+            const keyMatch = html.match(/const\s+SUPABASE_PUBLISHABLE_KEY\s*=\s*['"]([^'"]+)['"]/);
             if (!urlMatch || !keyMatch) throw new Error('No se encontró la configuración pública de Supabase.');
             const endpoint = new URL('/rest/v1/properties', urlMatch[1]);
             endpoint.searchParams.set('select', 'photos');
@@ -169,7 +169,7 @@ jobs:
               let photos = row.photos;
               if (typeof photos === 'string') { try { photos = JSON.parse(photos); } catch (_) { photos = [photos]; } }
               if (Array.isArray(photos)) for (const url of photos) {
-                if (typeof url === 'string' && /^https:\\/\\//i.test(url) && url.includes('/storage/v1/object/public/property-photos/')) urls.add(url);
+                if (typeof url === 'string' && /^https:\/\//i.test(url) && url.includes('/storage/v1/object/public/property-photos/')) urls.add(url);
               }
             }
             if (urls.size > 200) throw new Error('Se encontraron más de 200 fotografías; requiere revisión antes de procesarlas.');
@@ -203,7 +203,7 @@ jobs:
                 preserved++;
               }
             }
-            await fs.writeFile(path.join(root, 'optimized-image-map.js'), 'window.RENTAS_OPTIMIZED_IMAGES = Object.freeze(' + JSON.stringify(map) + ');\\n');
+            await fs.writeFile(path.join(root, 'optimized-image-map.js'), 'window.RENTAS_OPTIMIZED_IMAGES = Object.freeze(' + JSON.stringify(map) + ');\n');
             console.log(JSON.stringify({ publishedProperties: rows.length, sourcePhotos: urls.size, optimized, reused: preserved, mapped: Object.keys(map).length, originalsPreservedInSupabase: true }, null, 2));
           })().catch(error => { console.error(error); process.exit(1); });
           NODE
