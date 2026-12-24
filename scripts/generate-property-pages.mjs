@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import crypto from 'node:crypto';
 
 const ROOT = process.cwd();
 const SITE = 'https://www.rentaselcuyo.com.mx';
@@ -38,8 +39,22 @@ function photosOf(value) {
   }
   if (!Array.isArray(photos)) return [];
   return photos.filter(function (item) {
-    return typeof item === 'string' && /^https:\/\//i.test(item.trim());
+    return typeof item === 'string' &&
+      (/^https:\/\//i.test(item.trim()) || /^\/optimized-images\/[a-f0-9]{24}\.webp$/i.test(item.trim()));
   }).map(function (item) { return item.trim(); }).slice(0, 20);
+}
+async function optimizedPhotos(value) {
+  const photos = photosOf(value);
+  return Promise.all(photos.map(async function (url) {
+    if (url.startsWith('/optimized-images/')) return url;
+    const filename = crypto.createHash('sha256').update(url).digest('hex').slice(0, 24) + '.webp';
+    try {
+      await fs.access(path.join(ROOT, 'optimized-images', filename));
+      return '/optimized-images/' + filename;
+    } catch (_) {
+      return url;
+    }
+  }));
 }
 function numberOrNull(value) {
   if (value === null || value === undefined || value === '') return null;
@@ -86,6 +101,7 @@ function renderPage(row) {
     { label: 'Por mes', value: numberOrNull(row.monthly_price) }
   ].filter(function (item) { return item.value !== null; });
   const photos = photosOf(row.photos);
+  const primaryPhoto = photos[0] ? (photos[0].startsWith('/') ? SITE + photos[0] : photos[0]) : '';
   const canonical = SITE + '/alojamiento-' + encodeURIComponent(id) + '.html';
   const metaDescription = (title + " en El Cuyo, Yucatán. " +
     (guests !== null ? "Capacidad para " + guests + " huéspedes. " : "") +
@@ -123,7 +139,9 @@ function renderPage(row) {
       addressCountry: 'MX'
     }
   };
-  if (photos.length) schema.image = photos.slice(0, 4);
+  if (photos.length) schema.image = photos.slice(0, 4).map(function (photo) {
+    return photo.startsWith('/') ? SITE + photo : photo;
+  });
   if (guests !== null) schema.maximumAttendeeCapacity = guests;
   const schemaText = jsonLd(schema);
 
@@ -139,7 +157,7 @@ function renderPage(row) {
 '<meta property="og:title" content="' + escapeHtml(title) + ' en El Cuyo | Rentas El Cuyo">\n' +
 '<meta property="og:description" content="' + escapeHtml(metaDescription) + '">\n' +
 '<meta property="og:url" content="' + escapeHtml(canonical) + '">\n' +
-(photos[0] ? '<meta property="og:image" content="' + escapeHtml(photos[0]) + '">\n' : '') +
+(photos[0] ? '<meta property="og:image" content="' + escapeHtml(primaryPhoto) + '">\n' : '') +
 '<meta name="twitter:card" content="' + (photos[0] ? 'summary_large_image' : 'summary') + '">\n' +
 '<meta name="twitter:title" content="' + escapeHtml(title) + ' en El Cuyo | Rentas El Cuyo">\n' +
 '<meta name="twitter:description" content="' + escapeHtml(metaDescription) + '">\n' +
@@ -200,7 +218,8 @@ async function main() {
     const id = safeId(row.id);
     if (id === SPECIAL_ID) continue;
     const filename = 'alojamiento-' + id + '.html';
-    await fs.writeFile(path.join(ROOT, filename), renderPage(row));
+    const pageRow = { ...row, photos: await optimizedPhotos(row.photos) };
+    await fs.writeFile(path.join(ROOT, filename), renderPage(pageRow));
     generatedFiles.push(filename);
   }
   const nextSet = new Set(generatedFiles);
