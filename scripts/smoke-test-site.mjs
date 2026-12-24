@@ -1,0 +1,86 @@
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+
+const siteUrl = (process.env.SITE_URL || 'https://www.rentaselcuyo.com.mx').replace(/\/$/, '');
+const browser = await chromium.launch({ headless: true });
+const pageErrors = [];
+
+try {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  page.on('pageerror', error => pageErrors.push(error.message));
+
+  const response = await page.goto(siteUrl + '/', { waitUntil: 'domcontentloaded', timeout: 60000 });
+  assert.equal(response?.status(), 200, 'La página principal no respondió HTTP 200.');
+
+  await page.waitForFunction(
+    () => document.querySelectorAll('#catalog .property-card').length > 0,
+    null,
+    { timeout: 60000 }
+  );
+
+  const cardCount = await page.locator('#catalog .property-card').count();
+  assert.ok(cardCount >= 2, `El catálogo esperaba los dos alojamientos publicados; encontró ${cardCount}.`);
+
+  const firstCardLink = await page.locator('#catalog .property-card a').first().getAttribute('href');
+  assert.equal(firstCardLink, 'alojamiento-3.html', 'El catálogo no enlaza Casa Junab con su ficha estática indexable.');
+
+  const [appResponse, imageMapResponse, propertyMapResponse, propertyPageResponse] = await Promise.all([
+    page.request.get(siteUrl + '/app.js'),
+    page.request.get(siteUrl + '/optimized-image-map.js'),
+    page.request.get(siteUrl + '/property-pages.js'),
+    page.request.get(siteUrl + '/alojamiento-3.html')
+  ]);
+  assert.equal(appResponse.status(), 200, 'app.js no se pudo descargar.');
+  assert.equal(imageMapResponse.status(), 200, 'optimized-image-map.js no se pudo descargar.');
+  assert.equal(propertyMapResponse.status(), 200, 'property-pages.js no se pudo descargar.');
+  assert.equal(propertyPageResponse.status(), 200, 'La ficha estática de Casa Junab no responde HTTP 200.');
+
+  await page.locator('#catalog .property-card img').first().scrollIntoViewIfNeeded();
+  await page.waitForFunction(() => {
+    const image = document.querySelector('#catalog .property-card img');
+    return Boolean(image && image.complete && image.naturalWidth > 0);
+  }, null, { timeout: 30000 });
+
+  await page.locator('#searchText').fill('Junab');
+  await page.waitForFunction(
+    () => document.querySelectorAll('#catalog .property-card').length === 1,
+    null,
+    { timeout: 10000 }
+  );
+  await page.locator('#searchText').fill('');
+  await page.waitForFunction(
+    () => document.querySelectorAll('#catalog .property-card').length >= 2,
+    null,
+    { timeout: 10000 }
+  );
+
+  await page.locator('#loginButton').click();
+  await page.locator('#authModal').waitFor({ state: 'visible', timeout: 10000 });
+  await page.locator('#closeAuthButton').click();
+
+  await page.locator('#menuToggle').click();
+  const mobileMenuOpen = await page.locator('#mainNav').evaluate(element => element.classList.contains('open'));
+  assert.ok(mobileMenuOpen, 'El menú móvil no se abrió.');
+
+  await page.setViewportSize({ width: 1365, height: 900 });
+  const desktopOverflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  assert.ok(desktopOverflow <= 2, `La página tiene desbordamiento horizontal en escritorio: ${desktopOverflow}px.`);
+
+  assert.deepEqual(pageErrors, [], 'El navegador registró errores JavaScript no controlados.');
+  console.log(JSON.stringify({
+    status: 'success',
+    homeHttp: response.status(),
+    publishedCards: cardCount,
+    firstListingLink: firstCardLink,
+    staticListingHttp: propertyPageResponse.status(),
+    localScriptsHttp: [appResponse.status(), imageMapResponse.status(), propertyMapResponse.status()],
+    firstListingImageLoaded: true,
+    searchFilter: 'success',
+    loginModal: 'success',
+    mobileMenu: 'success',
+    desktopHorizontalOverflowPx: desktopOverflow,
+    uncaughtJavaScriptErrors: pageErrors.length
+  }, null, 2));
+} finally {
+  await browser.close();
+}
