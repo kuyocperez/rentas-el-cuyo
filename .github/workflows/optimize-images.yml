@@ -48,7 +48,7 @@ jobs:
             for (const page of pages) {
               let html = await fs.readFile(path.join(root, page), 'utf8');
               const urls = [...new Set(
-                [...html.matchAll(/https:\/\/[^"'\\s)]+/g)]
+                [...html.matchAll(/https:\/\/[^"'\s)]+/g)]
                   .map(match => match[0])
                   .filter(url =>
                     url.includes('/storage/v1/object/public/property-photos/') &&
