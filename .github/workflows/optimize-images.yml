@@ -180,19 +180,13 @@ jobs:
             for (const url of urls) {
               const filename = crypto.createHash('sha256').update(url).digest('hex').slice(0, 24) + '.webp';
               const output = path.join(outDir, filename);
-              try {
-                await fs.access(output);
-                map[url] = '/optimized-images/' + filename;
-                preserved++;
-                continue;
-              } catch (_) {}
               const imageResponse = await fetch(url, { signal: AbortSignal.timeout(30000) });
               if (!imageResponse.ok) throw new Error('No se pudo descargar una fotografía: HTTP ' + imageResponse.status);
               const type = imageResponse.headers.get('content-type') || '';
               if (!type.startsWith('image/')) throw new Error('El recurso remoto no es una imagen: ' + type);
               const original = Buffer.from(await imageResponse.arrayBuffer());
               if (!original.length || original.length > 25 * 1024 * 1024) throw new Error('Tamaño de fotografía no válido.');
-              const webp = await sharp(original).rotate().resize({ width: 1400, height: 1400, fit: 'inside', withoutEnlargement: true }).webp({ quality: 76, effort: 5 }).toBuffer();
+              const webp = await sharp(original).rotate().resize({ width: 1200, height: 1200, fit: 'inside', withoutEnlargement: true }).webp({ quality: 72, effort: 5 }).toBuffer();
               const metadata = await sharp(webp).metadata();
               if (!metadata.width || !metadata.height || metadata.format !== 'webp') throw new Error('La conversión WebP no pasó la validación.');
               if (webp.length < original.length) {
@@ -200,6 +194,10 @@ jobs:
                 map[url] = '/optimized-images/' + filename;
                 optimized++;
               } else {
+                try {
+                  await fs.access(output);
+                  map[url] = '/optimized-images/' + filename;
+                } catch (_) {}
                 preserved++;
               }
             }
