@@ -2,12 +2,36 @@
 <html lang="es">
 <head>
 <!-- Google tag (gtag.js) - Google Analytics 4 -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-LB7GKM4M4E"></script>
 <script>
+  // Encola el page_view sin descargar Analytics durante la carga crítica.
   window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
+  function gtag(){window.dataLayer.push(arguments);}
   gtag('js', new Date());
   gtag('config', 'G-LB7GKM4M4E');
+
+  (function () {
+    var started = false;
+    function loadAnalytics() {
+      if (started) return;
+      started = true;
+      var script = document.createElement('script');
+      script.async = true;
+      script.src = 'https://www.googletagmanager.com/gtag/js?id=G-LB7GKM4M4E';
+      document.head.appendChild(script);
+    }
+    function scheduleAnalytics() {
+      if ('requestIdleCallback' in window) {
+        window.requestIdleCallback(loadAnalytics, { timeout: 1800 });
+      } else {
+        window.setTimeout(loadAnalytics, 1200);
+      }
+    }
+    if (document.readyState === 'complete') {
+      scheduleAnalytics();
+    } else {
+      window.addEventListener('load', scheduleAnalytics, { once: true });
+    }
+  })();
 </script>
 
 <meta charset="utf-8">
