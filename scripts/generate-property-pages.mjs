@@ -128,8 +128,7 @@ function renderPage(row) {
   const schemaText = jsonLd(schema);
 
   return '<!doctype html>\n<html lang="es-MX">\n<head>\n' +
-'<script async src="https://www.googletagmanager.com/gtag/js?id=G-LB7GKM4M4E"></script>\n' +
-'<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag("js",new Date());gtag("config","G-LB7GKM4M4E");</script>\n' +
+'<script>window.dataLayer=window.dataLayer||[];function gtag(){window.dataLayer.push(arguments);}gtag("js",new Date());gtag("config","G-LB7GKM4M4E");(function(){var started=false;function loadAnalytics(){if(started)return;started=true;var script=document.createElement("script");script.async=true;script.src="https://www.googletagmanager.com/gtag/js?id=G-LB7GKM4M4E";document.head.appendChild(script);}function scheduleAnalytics(){if("requestIdleCallback" in window){window.requestIdleCallback(loadAnalytics,{timeout:1800});}else{window.setTimeout(loadAnalytics,1200);}}if(document.readyState==="complete"){scheduleAnalytics();}else{window.addEventListener("load",scheduleAnalytics,{once:true});}})();</script>\n' +
 '<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
 '<meta name="theme-color" content="#071522">\n<meta name="robots" content="index,follow,max-image-preview:large">\n' +
 '<meta name="description" content="' + escapeHtml(metaDescription) + '">\n' +
