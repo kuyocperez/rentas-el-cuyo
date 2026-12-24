@@ -41,6 +41,10 @@ function photosOf(value) {
     return typeof item === 'string' && /^https:\/\//i.test(item.trim());
   }).map(function (item) { return item.trim(); }).slice(0, 20);
 }
+function optimizedImageUrl(src, width = 1200) {
+  return 'https://wsrv.nl/?url=' + encodeURIComponent(src) +
+    '&w=' + width + '&output=webp&q=78';
+}
 function numberOrNull(value) {
   if (value === null || value === undefined || value === '') return null;
   const number = Number(value);
@@ -98,7 +102,8 @@ function renderPage(row) {
     bedrooms !== null ? bedrooms + ' habitaciones' : '',
     bathrooms !== null ? bathrooms + ' baños' : ''].filter(Boolean);
   const gallery = photos.length ? '<div class="gallery">' + photos.slice(0, 4).map(function (src, index) {
-    return '<img src="' + escapeHtml(src) + '" alt="' + escapeHtml(title) +
+    return '<img src="' + escapeHtml(optimizedImageUrl(src)) + '" data-original="' + escapeHtml(src) +
+      '" onerror="this.onerror=null;this.src=this.dataset.original" alt="' + escapeHtml(title) +
       ' en El Cuyo, fotografía ' + (index + 1) + '" ' +
       (index === 0 ? 'fetchpriority="high"' : 'loading="lazy"') + ' decoding="async">';
   }).join('') + '</div>' : '';
@@ -131,6 +136,8 @@ function renderPage(row) {
 '<script async src="https://www.googletagmanager.com/gtag/js?id=G-LB7GKM4M4E"></script>\n' +
 '<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag("js",new Date());gtag("config","G-LB7GKM4M4E");</script>\n' +
 '<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
+'<link rel="preconnect" href="https://wsrv.nl" crossorigin>\n' +
+'<link rel="preconnect" href="https://eeagrqnpdinnipetiysz.supabase.co" crossorigin>\n' +
 '<meta name="theme-color" content="#071522">\n<meta name="robots" content="index,follow,max-image-preview:large">\n' +
 '<meta name="description" content="' + escapeHtml(metaDescription) + '">\n' +
 '<title>' + escapeHtml(title) + ' en El Cuyo, Yucatán | Rentas El Cuyo</title>\n' +
