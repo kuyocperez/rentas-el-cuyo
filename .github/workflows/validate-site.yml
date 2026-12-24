@@ -1,0 +1,34 @@
+name: Site integrity checks
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - '*.html'
+      - 'app.js'
+      - 'optimized-image-map.js'
+      - 'optimized-images/**'
+      - 'scripts/validate-site-assets.mjs'
+      - '.github/workflows/validate-site.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check JavaScript syntax
+        run: |
+          node --check app.js
+          node --check optimized-image-map.js
+      - name: Check local website assets
+        run: node scripts/validate-site-assets.mjs
