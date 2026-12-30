@@ -24,16 +24,25 @@ try {
   const firstCardLink = await page.locator('#catalog .property-card a').first().getAttribute('href');
   assert.equal(firstCardLink, 'alojamiento-3.html', 'El catálogo no enlaza Casa Junab con su ficha estática indexable.');
 
-  const [appResponse, imageMapResponse, propertyMapResponse, propertyPageResponse] = await Promise.all([
+  const [appResponse, imageMapResponse, propertyMapResponse, propertyPageResponse, ownerPageResponse] = await Promise.all([
     page.request.get(siteUrl + '/app.js'),
     page.request.get(siteUrl + '/optimized-image-map.js'),
     page.request.get(siteUrl + '/property-pages.js'),
-    page.request.get(siteUrl + '/alojamiento-3.html')
+    page.request.get(siteUrl + '/alojamiento-3.html'),
+    page.request.get(siteUrl + '/publicar-alojamiento-el-cuyo.html')
   ]);
   assert.equal(appResponse.status(), 200, 'app.js no se pudo descargar.');
   assert.equal(imageMapResponse.status(), 200, 'optimized-image-map.js no se pudo descargar.');
   assert.equal(propertyMapResponse.status(), 200, 'property-pages.js no se pudo descargar.');
   assert.equal(propertyPageResponse.status(), 200, 'La ficha estática de Casa Junab no responde HTTP 200.');
+  assert.equal(ownerPageResponse.status(), 200, 'La página para propietarios no responde HTTP 200.');
+  const ownerHtml = await ownerPageResponse.text();
+  assert.ok(ownerHtml.includes('Publica tu alojamiento en El Cuyo gratis'), 'La página para propietarios no contiene el título SEO esperado.');
+  assert.ok(ownerHtml.includes('/alojamiento-3.html') && ownerHtml.includes('/penthouse-casa-laura.html'), 'La página para propietarios no enlaza los ejemplos publicados.');
+  const appSource = await appResponse.text();
+  for (const eventName of ['generate_lead', 'sign_up', 'login', 'contact']) {
+    assert.ok(appSource.includes(eventName), `No se encontró el evento de analítica ${eventName} en app.js.`);
+  }
 
   await page.locator('#catalog .property-card img').first().scrollIntoViewIfNeeded();
   await page.waitForFunction(() => {
@@ -66,6 +75,13 @@ try {
   assert.ok(legacyResponse && legacyResponse.status() < 400, 'La ruta antigua /rentas-el-cuyo no se pudo abrir.');
   await page.waitForURL(url => url.origin === new URL(siteUrl).origin && url.pathname === '/', { timeout: 15000 });
   assert.equal(page.url(), siteUrl + '/', 'La ruta antigua no redirigió a la página principal.');
+  await page.locator('#contactWhatsAppButton').evaluate(element => {
+    element.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+  });
+  const contactTracked = await page.evaluate(() =>
+    Array.isArray(window.dataLayer) && window.dataLayer.some(item => item[0] === 'event' && item[1] === 'contact')
+  );
+  assert.ok(contactTracked, 'El clic de contacto por WhatsApp no se registró en Analytics.');
 
   await page.setViewportSize({ width: 1365, height: 900 });
   const desktopOverflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -78,12 +94,15 @@ try {
     publishedCards: cardCount,
     firstListingLink: firstCardLink,
     staticListingHttp: propertyPageResponse.status(),
+    ownerLandingHttp: ownerPageResponse.status(),
     localScriptsHttp: [appResponse.status(), imageMapResponse.status(), propertyMapResponse.status()],
     firstListingImageLoaded: true,
     searchFilter: 'success',
     loginModal: 'success',
     mobileMenu: 'success',
     legacyRouteRedirect: 'success',
+    whatsappAnalytics: 'success',
+    ownerLandingContent: 'success',
     desktopHorizontalOverflowPx: desktopOverflow,
     uncaughtJavaScriptErrors: pageErrors.length
   }, null, 2));
