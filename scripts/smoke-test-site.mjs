@@ -86,6 +86,7 @@ try {
         tag: element.tagName.toLowerCase(),
         id: element.id || '',
         className: typeof element.className === 'string' ? element.className.slice(0, 100) : '',
+        text: (element.textContent || '').trim().replace(/\\s+/g, ' ').slice(0, 100),
         left: Math.round(rect.left),
         right: Math.round(rect.right),
         width: Math.round(rect.width),
