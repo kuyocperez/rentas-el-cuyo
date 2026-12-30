@@ -78,8 +78,26 @@ try {
   await page.locator('#menuToggle').click();
   const mobileMenuOpen = await page.locator('#mainNav').evaluate(element => element.classList.contains('open'));
   assert.ok(mobileMenuOpen, 'El menú móvil no se abrió.');
-  const mobileOverflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-  assert.ok(mobileOverflow <= 2, `La página tiene desbordamiento horizontal en móvil: ${mobileOverflow}px.`);
+  const mobileDiagnostics = await page.evaluate(() => ({
+    overflow: document.documentElement.scrollWidth - window.innerWidth,
+    elements: [...document.querySelectorAll('body *')].map(element => {
+      const rect = element.getBoundingClientRect();
+      return {
+        tag: element.tagName.toLowerCase(),
+        id: element.id || '',
+        className: typeof element.className === 'string' ? element.className.slice(0, 100) : '',
+        left: Math.round(rect.left),
+        right: Math.round(rect.right),
+        width: Math.round(rect.width),
+        scrollWidth: element.scrollWidth,
+        clientWidth: element.clientWidth
+      };
+    }).filter(item => item.right > window.innerWidth + 2 || item.left < -2)
+      .sort((a, b) => b.right - a.right)
+      .slice(0, 12)
+  }));
+  const mobileOverflow = mobileDiagnostics.overflow;
+  assert.ok(mobileOverflow <= 2, `Desbordamiento horizontal en móvil: ${mobileOverflow}px. Elementos: ${JSON.stringify(mobileDiagnostics.elements)}`);
 
   const legacyResponse = await page.goto(siteUrl + '/rentas-el-cuyo', { waitUntil: 'domcontentloaded', timeout: 30000 });
   assert.ok(legacyResponse && legacyResponse.status() < 400, 'La ruta antigua /rentas-el-cuyo no se pudo abrir.');
