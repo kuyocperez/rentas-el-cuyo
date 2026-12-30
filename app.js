@@ -42,7 +42,24 @@ async function loadMyProperties(){const list=$('myProperties');list.innerHTML='<
 function normalizeWhatsApp(value){let digits=String(value??'').replace(/\D/g,'');if(digits.length===10)digits='52'+digits;return digits.length>=11&&digits.length<=15?digits:'';}
 async function saveAdminWhatsApp(id){if(!isAdmin){toast('No tienes permiso para administrar publicaciones.');return;}const input=Array.from(document.querySelectorAll('[data-whatsapp-phone]')).find(el=>el.dataset.whatsappPhone===String(id));const raw=input?.value||'';const phone=raw.trim()?normalizeWhatsApp(raw):null;if(raw.trim()&&!phone){toast('Revisa el número. Usa 10 dígitos mexicanos o el código de país.');return;}try{const {error}=await db.from('properties').update({whatsapp_phone:phone}).eq('id',id);if(error)throw error;toast(phone?'WhatsApp guardado.':'Teléfono eliminado.');await refreshUI();}catch(e){console.error(e);toast('No se pudo guardar: '+(e.message||'error'));}}
 
-async function loadOwnerChangeRequests(){const box=$('ownerChangeRequests');if(!box||!currentUser)return;box.innerHTML='<p class="small-muted">Cargando solicitudes…</p>';try{const {data,error}=await db.from('property_change_requests').select('*').eq('owner_user_id',currentUser.id).order('created_at',{ascending:false});if(error)throw error;if(!data?.length){box.innerHTML='<p class="small-muted">Todavía no has solicitado cambios.</p>';return;}box.innerHTML=data.map(q=>{const changes=Object.keys(q.proposed_changes||{}).map(k=>escapeHtml(k)).join(', ');const status=q.status==='pending'?'Pendiente':q.status==='approved'?'Aprobada':'Rechazada';return '<div class="management-row"><div><strong>Solicitud · '+escapeHtml(q.property_id)+'</strong><p>Campos: '+changes+'</p><span class="status '+(q.status==='approved'?'published':'')+'">'+status+'</span>'+(q.admin_notes?'<p>Nota: '+escapeHtml(q.admin_notes)+'</p>':'')+'</div></div>';}).join('');}catch(e){console.error(e);box.innerHTML='<p class="small-muted">No se pudieron cargar las solicitudes.</p>';}}
+async function loadOwnerChangeRequests(){
+  const box=$('ownerChangeRequests');
+  if(!box||!currentUser)return;
+  box.innerHTML='<p class="small-muted">Cargando solicitudes…</p>';
+  try{
+    const {data,error}=await db.from('property_change_requests').select('*').eq('owner_user_id',currentUser.id).order('created_at',{ascending:false});
+    if(error)throw error;
+    if(!data?.length){box.innerHTML='<p class="small-muted">Todavía no has solicitado cambios.</p>';return;}
+    const labels={title:'Nombre del alojamiento',photos:'Fotografías',bedrooms:'Habitaciones',location:'Ubicación',bathrooms:'Baños',max_guests:'Capacidad máxima',description:'Descripción',weekly_price:'Precio por semana',monthly_price:'Precio por mes',nightly_price:'Precio por noche',property_type:'Tipo de alojamiento',whatsapp_phone:'WhatsApp de contacto'};
+    box.innerHTML=data.map(q=>{
+      const changes=Object.keys(q.proposed_changes||{}).filter(k=>!['id','owner_user_id'].includes(k)).map(k=>labels[k]||'Otro dato').filter((v,i,a)=>a.indexOf(v)===i);
+      const status=q.status==='pending'?'Pendiente':q.status==='approved'?'Aprobada':q.status==='rejected'?'Rechazada':'En revisión';
+      const statusClass=q.status==='approved'?'published':'';
+      const summary=changes.length?changes.map(escapeHtml).join(' · '):'Actualización de alojamiento';
+      return '<div class="management-row"><div><strong>Solicitud de actualización</strong><p>Cambios enviados: '+summary+'</p><span class="status '+statusClass+'">'+status+'</span>'+(q.admin_notes?'<p>Nota: '+escapeHtml(q.admin_notes)+'</p>':'')+'</div></div>';
+    }).join('');
+  }catch(e){console.error(e);box.innerHTML='<p class="small-muted">No se pudieron cargar las solicitudes.</p>';}
+}
 function adminChangeValue(key,value){
   const labels={title:'Nombre del alojamiento',photos:'Fotografías',bedrooms:'Habitaciones',location:'Ubicación',bathrooms:'Baños',max_guests:'Capacidad máxima',description:'Descripción',weekly_price:'Precio por semana',monthly_price:'Precio por mes',nightly_price:'Precio por noche',property_type:'Tipo de alojamiento',whatsapp_phone:'WhatsApp de contacto'};
   const label=labels[key]||key.replaceAll('_',' ');
