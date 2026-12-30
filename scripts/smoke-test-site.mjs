@@ -11,6 +11,8 @@ try {
 
   const response = await page.goto(siteUrl + '/', { waitUntil: 'domcontentloaded', timeout: 60000 });
   assert.equal(response?.status(), 200, 'La página principal no respondió HTTP 200.');
+  const homeHeading = await page.locator('h1').first().innerText();
+  assert.match(homeHeading, /Casas en renta y hospedaje en El Cuyo/i, 'El H1 principal no refleja la búsqueda prioritaria.');
 
   await page.waitForFunction(
     () => document.querySelectorAll('#catalog .property-card').length > 0,
@@ -67,9 +69,17 @@ try {
   await page.locator('#authModal').waitFor({ state: 'visible', timeout: 10000 });
   await page.locator('#closeAuthButton').click();
 
+  await page.locator('#hostPublishButton').click();
+  await page.locator('#authModal').waitFor({ state: 'visible', timeout: 10000 });
+  const ownerSignupTitle = await page.locator('#authTitle').innerText();
+  assert.equal(ownerSignupTitle, 'Crear cuenta', 'El botón para propietarios no inicia el registro.');
+  await page.locator('#closeAuthButton').click();
+
   await page.locator('#menuToggle').click();
   const mobileMenuOpen = await page.locator('#mainNav').evaluate(element => element.classList.contains('open'));
   assert.ok(mobileMenuOpen, 'El menú móvil no se abrió.');
+  const mobileOverflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  assert.ok(mobileOverflow <= 2, `La página tiene desbordamiento horizontal en móvil: ${mobileOverflow}px.`);
 
   const legacyResponse = await page.goto(siteUrl + '/rentas-el-cuyo', { waitUntil: 'domcontentloaded', timeout: 30000 });
   assert.ok(legacyResponse && legacyResponse.status() < 400, 'La ruta antigua /rentas-el-cuyo no se pudo abrir.');
@@ -93,6 +103,9 @@ try {
     homeHttp: response.status(),
     publishedCards: cardCount,
     firstListingLink: firstCardLink,
+    homeHeading,
+    ownerSignup: 'success',
+    mobileHorizontalOverflowPx: mobileOverflow,
     staticListingHttp: propertyPageResponse.status(),
     ownerLandingHttp: ownerPageResponse.status(),
     localScriptsHttp: [appResponse.status(), imageMapResponse.status(), propertyMapResponse.status()],
