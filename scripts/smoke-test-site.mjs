@@ -62,6 +62,11 @@ try {
   const mobileMenuOpen = await page.locator('#mainNav').evaluate(element => element.classList.contains('open'));
   assert.ok(mobileMenuOpen, 'El menú móvil no se abrió.');
 
+  const legacyResponse = await page.goto(siteUrl + '/rentas-el-cuyo', { waitUntil: 'domcontentloaded', timeout: 30000 });
+  assert.ok(legacyResponse && legacyResponse.status() < 400, 'La ruta antigua /rentas-el-cuyo no se pudo abrir.');
+  await page.waitForURL(url => url.origin === new URL(siteUrl).origin && url.pathname === '/', { timeout: 15000 });
+  assert.equal(page.url(), siteUrl + '/', 'La ruta antigua no redirigió a la página principal.');
+
   await page.setViewportSize({ width: 1365, height: 900 });
   const desktopOverflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   assert.ok(desktopOverflow <= 2, `La página tiene desbordamiento horizontal en escritorio: ${desktopOverflow}px.`);
@@ -78,6 +83,7 @@ try {
     searchFilter: 'success',
     loginModal: 'success',
     mobileMenu: 'success',
+    legacyRouteRedirect: 'success',
     desktopHorizontalOverflowPx: desktopOverflow,
     uncaughtJavaScriptErrors: pageErrors.length
   }, null, 2));
