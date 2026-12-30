@@ -21,27 +21,37 @@ try {
   );
 
   const cardCount = await page.locator('#catalog .property-card').count();
-  assert.ok(cardCount >= 2, `El catálogo esperaba los dos alojamientos publicados; encontró ${cardCount}.`);
+  assert.equal(cardCount, 2, `El catálogo esperaba exactamente los dos alojamientos publicados; encontró ${cardCount}.`);
+  const catalogText = await page.locator('#catalog').innerText();
+  assert.match(catalogText, /Casa Junab/i, 'No aparece Casa Junab en el catálogo.');
+  assert.match(catalogText, /Penthouse Casa Laura/i, 'No aparece Penthouse Casa Laura en el catálogo.');
 
   const firstCardLink = await page.locator('#catalog .property-card a').first().getAttribute('href');
   assert.equal(firstCardLink, 'alojamiento-3.html', 'El catálogo no enlaza Casa Junab con su ficha estática indexable.');
 
-  const [appResponse, imageMapResponse, propertyMapResponse, propertyPageResponse, ownerPageResponse] = await Promise.all([
+  const [appResponse, imageMapResponse, propertyMapResponse, propertyPageResponse, lauraPageResponse, ownerPageResponse] = await Promise.all([
     page.request.get(siteUrl + '/app.js'),
     page.request.get(siteUrl + '/optimized-image-map.js'),
     page.request.get(siteUrl + '/property-pages.js'),
     page.request.get(siteUrl + '/alojamiento-3.html'),
+    page.request.get(siteUrl + '/penthouse-casa-laura.html'),
     page.request.get(siteUrl + '/publicar-alojamiento-el-cuyo.html')
   ]);
   assert.equal(appResponse.status(), 200, 'app.js no se pudo descargar.');
   assert.equal(imageMapResponse.status(), 200, 'optimized-image-map.js no se pudo descargar.');
   assert.equal(propertyMapResponse.status(), 200, 'property-pages.js no se pudo descargar.');
   assert.equal(propertyPageResponse.status(), 200, 'La ficha estática de Casa Junab no responde HTTP 200.');
+  assert.equal(lauraPageResponse.status(), 200, 'La ficha estática de Penthouse Casa Laura no responde HTTP 200.');
+  const lauraHtml = await lauraPageResponse.text();
+  assert.ok(lauraHtml.includes('Penthouse Casa Laura') && lauraHtml.includes('/optimized-images/'), 'La ficha de Casa Laura no contiene el título y su galería optimizada.');
   assert.equal(ownerPageResponse.status(), 200, 'La página para propietarios no responde HTTP 200.');
   const ownerHtml = await ownerPageResponse.text();
   assert.ok(ownerHtml.includes('Publica tu alojamiento en El Cuyo gratis'), 'La página para propietarios no contiene el título SEO esperado.');
   assert.ok(ownerHtml.includes('/alojamiento-3.html') && ownerHtml.includes('/penthouse-casa-laura.html'), 'La página para propietarios no enlaza los ejemplos publicados.');
   const appSource = await appResponse.text();
+  for (const requiredAdminText of ['admin-photo-grid', 'Fotografías propuestas', 'Nombre del alojamiento']) {
+    assert.ok(appSource.includes(requiredAdminText), `No se encontró la corrección del panel: ${requiredAdminText}.`);
+  }
   for (const eventName of ['generate_lead', 'sign_up', 'login', 'contact']) {
     assert.ok(appSource.includes(eventName), `No se encontró el evento de analítica ${eventName} en app.js.`);
   }
@@ -52,6 +62,19 @@ try {
     return Boolean(image && image.complete && image.naturalWidth > 0);
   }, null, { timeout: 30000 });
 
+  const detailImageCounts = {};
+  for (const [name, path] of [['Casa Junab', '/alojamiento-3.html'], ['Penthouse Casa Laura', '/penthouse-casa-laura.html']]) {
+    await page.goto(siteUrl + path, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await page.waitForFunction(() => document.querySelectorAll('.gallery img').length >= 4, null, { timeout: 15000 });
+    await page.locator('.gallery img').evaluateAll(images => images.forEach(image => { image.loading = 'eager'; }));
+    await page.waitForFunction(() => {
+      const images = [...document.querySelectorAll('.gallery img')];
+      return images.length >= 4 && images.every(image => image.complete && image.naturalWidth > 0);
+    }, null, { timeout: 30000 });
+    detailImageCounts[name] = await page.locator('.gallery img').count();
+  }
+  await page.goto(siteUrl + '/', { waitUntil: 'domcontentloaded', timeout: 30000 });
+  await page.waitForFunction(() => document.querySelectorAll('#catalog .property-card').length === 2, null, { timeout: 30000 });
   await page.locator('#searchText').fill('Junab');
   await page.waitForFunction(
     () => document.querySelectorAll('#catalog .property-card').length === 1,
@@ -126,6 +149,8 @@ try {
     ownerSignup: 'success',
     mobileHorizontalOverflowPx: mobileOverflow,
     staticListingHttp: propertyPageResponse.status(),
+    casaLauraListingHttp: lauraPageResponse.status(),
+    detailImageCounts,
     ownerLandingHttp: ownerPageResponse.status(),
     localScriptsHttp: [appResponse.status(), imageMapResponse.status(), propertyMapResponse.status()],
     firstListingImageLoaded: true,
