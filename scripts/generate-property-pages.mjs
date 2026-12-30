@@ -212,6 +212,8 @@ async function updateSitemap(generatedFiles, previousFiles) {
   }).join('\n');
   if (!xml.includes('</urlset>')) throw new Error('sitemap.xml no contiene el cierre urlset esperado.');
   xml = xml.replace('</urlset>', (entries ? entries + '\n' : '') + '</urlset>');
+  // Evita que las ejecuciones programadas acumulen líneas vacías y generen despliegues innecesarios.
+  xml = xml.replace(/^[ \t]*\r?\n/gm, '').trimEnd() + '\n';
   await fs.writeFile(path.join(ROOT, SITEMAP), xml);
 }
 async function main() {
